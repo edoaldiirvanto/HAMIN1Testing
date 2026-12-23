@@ -1,0 +1,229 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  KARYAWAN
+  ATASAN
+  HRD
+  ADMIN
+  MANAJEMEN
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  users     User[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("departments")
+}
+
+model User {
+  id                 String               @id @default(cuid())
+  employeeId         String               @unique
+  email              String               @unique
+  name               String
+  passwordHash       String
+  role               Role                 @default(KARYAWAN)
+  isActive           Boolean              @default(true)
+  mustChangePassword Boolean              @default(false)
+  departmentId       String?
+  department         Department?          @relation(fields: [departmentId], references: [id])
+  managerId          String?
+  manager            User?                @relation("ManagerSubordinates", fields: [managerId], references: [id])
+  subordinates       User[]               @relation("ManagerSubordinates")
+  sessions           Session[]
+  resetTokens        PasswordResetToken[]
+  auditLogs          AuditLog[]           @relation("ActorAuditLogs")
+  leaveRequests      LeaveRequest[]       @relation("UserLeaveRequests")
+  managedLeaves      LeaveRequest[]       @relation("ManagerLeaveRequests")
+  leaveLedgers       LeaveBalanceLedger[]
+  approvalHistories  LeaveApprovalHistory[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([departmentId])
+  @@index([managerId])
+  @@index([role])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  userAgent String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation("ActorAuditLogs", fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String
+  targetId   String?
+  detail     Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model SystemConfig {
+  key         String   @id
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("system_configs")
+}
+
+enum LeaveStatus {
+  DRAFT
+  MENUNGGU_ATASAN
+  MENUNGGU_HRD
+  REVISI
+  DISETUJUI
+  DITOLAK_ATASAN
+  DITOLAK_HRD
+  DIBATALKAN
+  SELESAI
+}
+
+enum HolidayType {
+  NASIONAL
+  PERUSAHAAN
+}
+
+model LeaveType {
+  id                 String               @id @default(cuid())
+  code               String               @unique
+  name               String
+  defaultQuota       Int                  @default(12)
+  requiresAttachment Boolean              @default(false)
+  isActive           Boolean              @default(true)
+  requests           LeaveRequest[]
+  ledgers            LeaveBalanceLedger[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@map("leave_types")
+}
+
+model LeaveRequest {
+  id            String                 @id @default(cuid())
+  requestNumber String                 @unique
+  userId        String
+  user          User                   @relation("UserLeaveRequests", fields: [userId], references: [id])
+  leaveTypeId   String
+  leaveType     LeaveType              @relation(fields: [leaveTypeId], references: [id])
+  startDate     DateTime
+  endDate       DateTime
+  workingDays   Int
+  reason        String
+  status        LeaveStatus            @default(DRAFT)
+  managerId     String?
+  manager       User?                  @relation("ManagerLeaveRequests", fields: [managerId], references: [id])
+  managerNote   String?
+  hrdNote       String?
+  approvedAt    DateTime?
+  histories     LeaveApprovalHistory[]
+  attachments   LeaveAttachment[]
+  ledgers       LeaveBalanceLedger[]
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  @@index([userId])
+  @@index([managerId])
+  @@index([status])
+  @@index([startDate, endDate])
+  @@map("leave_requests")
+}
+
+model LeaveApprovalHistory {
+  id             String       @id @default(cuid())
+  leaveRequestId String
+  leaveRequest   LeaveRequest @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  actorId        String
+  actor          User         @relation(fields: [actorId], references: [id])
+  action         String
+  note           String?
+  createdAt      DateTime     @default(now())
+
+  @@index([leaveRequestId])
+  @@map("leave_approval_histories")
+}
+
+model LeaveBalanceLedger {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id])
+  leaveTypeId    String
+  leaveType      LeaveType     @relation(fields: [leaveTypeId], references: [id])
+  year           Int
+  delta          Int
+  reason         String
+  leaveRequestId String?
+  leaveRequest   LeaveRequest? @relation(fields: [leaveRequestId], references: [id])
+  createdAt      DateTime      @default(now())
+
+  @@index([userId, leaveTypeId, year])
+  @@index([leaveRequestId])
+  @@map("leave_balance_ledgers")
+}
+
+model LeaveAttachment {
+  id             String       @id @default(cuid())
+  leaveRequestId String
+  leaveRequest   LeaveRequest @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  fileName       String
+  mimeType       String
+  sizeBytes      Int
+  storageKey     String
+  createdAt      DateTime     @default(now())
+
+  @@index([leaveRequestId])
+  @@map("leave_attachments")
+}
+
+model Holiday {
+  id        String      @id @default(cuid())
+  date      DateTime    @unique
+  name      String
+  type      HolidayType @default(NASIONAL)
+  createdAt DateTime    @default(now())
+
+  @@map("holidays")
+}
