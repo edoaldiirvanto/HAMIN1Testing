@@ -62,7 +62,8 @@ export async function POST(req: NextRequest) {
       },
       redirectTo: getDefaultPortalPath(user.role),
     });
-  } catch {
+  } catch (err) {
+    console.error('Login error:', err);
     return NextResponse.json({ error: 'Terjadi kesalahan server.' }, { status: 500 });
   }
 }

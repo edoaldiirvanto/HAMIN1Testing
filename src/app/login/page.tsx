@@ -22,9 +22,16 @@ export default function LoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data: { error?: string; redirectTo?: string } = {};
+      try {
+        data = JSON.parse(text);
+      } catch {
+        setError(`Server mengembalikan respons tidak valid (HTTP ${res.status}). Periksa konfigurasi DATABASE_URL di server.`);
+        return;
+      }
       if (!res.ok) {
-        setError(data.error ?? 'Gagal masuk.');
+        setError(data.error ?? `Gagal masuk (HTTP ${res.status}).`);
         return;
       }
       router.push(data.redirectTo ?? '/karyawan');
