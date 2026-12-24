@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 async function main() {
   const defaultPassword = await hash('HpiDemo2026!', { algorithm: 2 }); // 2 = Argon2id
 
-  // 1. Minimal 5 Departemen
+
   const ops = await prisma.department.upsert({
     where: { code: 'OPS' },
     update: { name: 'Operasional & Logistik' },
@@ -33,7 +33,7 @@ async function main() {
     create: { code: 'MKT', name: 'Pemasaran & Penjualan' },
   });
 
-  // 2. Pengguna (5+ peran & anggota tim)
+
   const atasan = await prisma.user.upsert({
     where: { email: 'atasan@hpi.co.id' },
     update: { name: 'Budi Santoso', role: Role.ATASAN, departmentId: ops.id, isActive: true },
@@ -142,7 +142,7 @@ async function main() {
     },
   });
 
-  // 3. Minimal 5 Konfigurasi Sistem
+
   const configs = [
     { key: 'annual_leave_quota', value: '12', description: 'Kuota cuti tahunan default (hari kerja)' },
     { key: 'work_days', value: '1,2,3,4,5', description: 'Hari kerja (1=Senin .. 5=Jumat)' },
@@ -158,7 +158,7 @@ async function main() {
     });
   }
 
-  // 4. Minimal 5 Jenis Cuti
+
   const annual = await prisma.leaveType.upsert({
     where: { code: 'TAHUNAN' },
     update: { name: 'Cuti Tahunan', defaultQuota: 12, requiresAttachment: false },
@@ -185,27 +185,30 @@ async function main() {
     create: { code: 'NIKAH', name: 'Cuti Menikah', defaultQuota: 3, requiresAttachment: true },
   });
 
-  // 5. Alokasi Saldo Awal 2026 untuk semua user aktif
+
   const year = 2026;
   const users = await prisma.user.findMany({ where: { isActive: true } });
+  const allLeaveTypes = await prisma.leaveType.findMany({ where: { isActive: true } });
   for (const u of users) {
-    const existing = await prisma.leaveBalanceLedger.findFirst({
-      where: { userId: u.id, leaveTypeId: annual.id, year, reason: 'ALOKASI_AWAL' },
-    });
-    if (!existing) {
-      await prisma.leaveBalanceLedger.create({
-        data: {
-          userId: u.id,
-          leaveTypeId: annual.id,
-          year,
-          delta: annual.defaultQuota,
-          reason: 'ALOKASI_AWAL',
-        },
+    for (const lt of allLeaveTypes) {
+      const existing = await prisma.leaveBalanceLedger.findFirst({
+        where: { userId: u.id, leaveTypeId: lt.id, year, reason: 'ALOKASI_AWAL' },
       });
+      if (!existing) {
+        await prisma.leaveBalanceLedger.create({
+          data: {
+            userId: u.id,
+            leaveTypeId: lt.id,
+            year,
+            delta: lt.defaultQuota,
+            reason: 'ALOKASI_AWAL',
+          },
+        });
+      }
     }
   }
 
-  // 6. Minimal 5 Hari Libur
+
   const holidays = [
     { date: '2026-01-01T00:00:00.000Z', name: 'Tahun Baru Masehi', type: HolidayType.NASIONAL },
     { date: '2026-03-20T00:00:00.000Z', name: 'Hari Raya Idul Fitri', type: HolidayType.NASIONAL },
@@ -221,7 +224,7 @@ async function main() {
     });
   }
 
-  // 7. Minimal 5 Pengajuan Cuti (berbagai status, sinkron dengan ledger & histori)
+
   const sampleLeaves = [
     {
       requestNumber: 'CUTI-2026-1001',
@@ -309,7 +312,7 @@ async function main() {
     }
   }
 
-  // 8. Minimal 5 Notifikasi
+
   const existingNotifs = await prisma.notification.count();
   if (existingNotifs === 0) {
     await prisma.notification.createMany({
@@ -323,7 +326,7 @@ async function main() {
     });
   }
 
-  // 9. Minimal 5 Audit Log
+
   const existingAudits = await prisma.auditLog.count();
   if (existingAudits < 5) {
     await prisma.auditLog.createMany({
