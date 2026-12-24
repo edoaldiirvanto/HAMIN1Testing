@@ -1,0 +1,56 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { AppShell, Badge, Card } from '@/components/ui';
+
+interface ProfileData {
+  employeeId: string;
+  name: string;
+  email: string;
+  role: string;
+  department: { name: string } | null;
+}
+
+export default function AtasanProfilPage() {
+  const [profile, setProfile] = useState<ProfileData | null>(null);
+
+  useEffect(() => {
+    fetch('/api/profile')
+      .then((r) => r.json())
+      .then((d) => setProfile(d.profile ?? null))
+      .catch(() => {});
+  }, []);
+
+  return (
+    <AppShell role="atasan" title="Profil Saya" subtitle="Informasi akun Atasan">
+      <Card className="max-w-xl">
+        {profile ? (
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div>
+              <dt className="text-label-sm text-light-on-surface-variant">ID Karyawan</dt>
+              <dd className="font-mono text-mono-sm text-deep-blue mt-0.5">{profile.employeeId}</dd>
+            </div>
+            <div>
+              <dt className="text-label-sm text-light-on-surface-variant">Peran</dt>
+              <dd className="mt-0.5"><Badge tone="blue">{profile.role}</Badge></dd>
+            </div>
+            <div>
+              <dt className="text-label-sm text-light-on-surface-variant">Nama Lengkap</dt>
+              <dd className="text-body-md mt-0.5">{profile.name}</dd>
+            </div>
+            <div>
+              <dt className="text-label-sm text-light-on-surface-variant">Email</dt>
+              <dd className="text-body-md mt-0.5">{profile.email}</dd>
+            </div>
+            <div>
+              <dt className="text-label-sm text-light-on-surface-variant">Unit Kerja</dt>
+              <dd className="text-body-md mt-0.5">{profile.department?.name ?? '-'}</dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="text-body-md text-light-on-surface-variant">Memuat profil...</p>
+        )}
+      </Card>
+    </AppShell>
+  );
+}

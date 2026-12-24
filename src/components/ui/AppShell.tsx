@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ROLE_LABELS, ROLE_MENUS, type UserRole } from '@/lib/navigation';
 
 export interface AppShellProps {
@@ -25,6 +25,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuItems = ROLE_MENUS[role];
 
@@ -81,12 +82,17 @@ export function AppShell({
       </div>
 
       <div className="pt-gutter-md border-t border-white/15">
-        <Link
-          href="/login"
-          className="flex items-center rounded px-3 py-2.5 text-label-md text-soft-blue hover:bg-white/10 hover:text-white transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        <button
+          type="button"
+          onClick={async () => {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            router.push('/login');
+            router.refresh();
+          }}
+          className="w-full text-left flex items-center rounded px-3 py-2.5 text-label-md text-soft-blue hover:bg-white/10 hover:text-white transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           Keluar
-        </Link>
+        </button>
       </div>
     </div>
   );

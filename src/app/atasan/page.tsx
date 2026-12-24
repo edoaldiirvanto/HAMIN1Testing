@@ -1,23 +1,54 @@
-import { AppShell, Banner, Card, StatCard } from '@/components/ui';
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { AppShell, Banner, Button, Card, StatCard } from '@/components/ui';
 
 export default function AtasanDashboardPage() {
+  const [name, setName] = useState('Atasan');
+  const [stats, setStats] = useState({
+    pendingManager: 0,
+    teamOnLeaveToday: 0,
+    approvedTeam: 0,
+    teamCount: 0,
+  });
+
+  useEffect(() => {
+    fetch('/api/dashboard')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.name) setName(d.name);
+        if (d.stats) setStats(d.stats);
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <AppShell
       role="atasan"
-      title="Dashboard Atasan"
+      title={`Selamat pagi, ${name}`}
       subtitle="Pantau persetujuan cuti dan ketersediaan tim Anda"
+      headerAction={
+        <Link href="/atasan/persetujuan">
+          <Button variant="primary">Tinjau Persetujuan</Button>
+        </Link>
+      }
     >
       <Banner
-        tone="warning"
+        tone={stats.pendingManager > 0 ? 'warning' : 'info'}
         title="Antrean Persetujuan Atasan"
-        description="Belum ada pengajuan tim yang menunggu persetujuan Anda."
+        description={
+          stats.pendingManager > 0
+            ? `Ada ${stats.pendingManager} pengajuan tim yang menunggu persetujuan Anda.`
+            : 'Belum ada pengajuan tim yang menunggu persetujuan Anda.'
+        }
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-        <StatCard label="Menunggu Persetujuan" value="0" tone="warning" />
-        <StatCard label="Tim Cuti Hari Ini" value="0 orang" tone="blue" />
-        <StatCard label="Disetujui Bulan Ini" value="0" tone="success" />
-        <StatCard label="Total Anggota Tim" value="0" tone="teal" />
+        <StatCard label="Menunggu Persetujuan" value={`${stats.pendingManager}`} tone="warning" />
+        <StatCard label="Tim Cuti Hari Ini" value={`${stats.teamOnLeaveToday} orang`} tone="blue" />
+        <StatCard label="Disetujui" value={`${stats.approvedTeam}`} tone="success" />
+        <StatCard label="Total Anggota Tim" value={`${stats.teamCount}`} tone="teal" />
       </div>
 
       <Card>
@@ -25,7 +56,7 @@ export default function AtasanDashboardPage() {
           Daftar Persetujuan Menunggu
         </h2>
         <p className="text-body-md text-light-on-surface-variant">
-          Semua pengajuan cuti anggota tim akan tampil di sini beserta simulasi dampak saldo dan ketersediaan tim.
+          Buka menu <Link href="/atasan/persetujuan" className="text-light-primary hover:underline">Persetujuan Menunggu</Link> untuk memproses pengajuan anggota tim.
         </p>
       </Card>
     </AppShell>
