@@ -1,27 +1,10 @@
 import type { Metadata } from 'next';
-import { Alata, Instrument_Sans, Source_Code_Pro } from 'next/font/google';
+import '@fontsource/alata/400.css';
+import '@fontsource/instrument-sans/400.css';
+import '@fontsource/instrument-sans/500.css';
+import '@fontsource/instrument-sans/600.css';
+import '@fontsource/source-code-pro/500.css';
 import './globals.css';
-
-const alata = Alata({
-  weight: '400',
-  subsets: ['latin'],
-  variable: '--font-alata',
-  display: 'swap',
-});
-
-const instrumentSans = Instrument_Sans({
-  weight: ['400', '500', '600'],
-  subsets: ['latin'],
-  variable: '--font-instrument-sans',
-  display: 'swap',
-});
-
-const sourceCodePro = Source_Code_Pro({
-  weight: ['500'],
-  subsets: ['latin'],
-  variable: '--font-source-code-pro',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: 'HPI Leave Management System',
@@ -35,10 +18,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="id"
-      className={`${alata.variable} ${instrumentSans.variable} ${sourceCodePro.variable}`}
-    >
+    <html lang="id">
       <body className="bg-light-surface-container-low text-light-on-surface antialiased font-body">
         {children}
       </body>

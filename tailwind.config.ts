@@ -75,11 +75,11 @@ const config: Config = {
         'gutter-xl': '32px',
       },
       fontFamily: {
-        headline: ['var(--font-alata)', 'sans-serif'],
-        title: ['var(--font-instrument-sans)', 'sans-serif'],
-        body: ['var(--font-instrument-sans)', 'sans-serif'],
-        label: ['var(--font-instrument-sans)', 'sans-serif'],
-        mono: ['var(--font-source-code-pro)', 'monospace'],
+        headline: ['Alata', 'sans-serif'],
+        title: ['"Instrument Sans"', 'sans-serif'],
+        body: ['"Instrument Sans"', 'sans-serif'],
+        label: ['"Instrument Sans"', 'sans-serif'],
+        mono: ['"Source Code Pro"', 'monospace'],
       },
       fontSize: {
         'headline-lg': typeScale(28, 36, '400'),
