@@ -2,6 +2,9 @@
   "name": "hpi-leave-management",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
@@ -15,8 +18,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
     "@prisma/client": "^6.19.3",
-    "argon2": "^0.45.3",
     "next": "14.2.21",
     "prisma": "^6.19.3",
     "react": "^18.3.1",

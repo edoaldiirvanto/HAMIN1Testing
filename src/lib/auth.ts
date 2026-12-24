@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { cookies } from 'next/headers';
-import argon2 from 'argon2';
+import { hash, verify } from '@node-rs/argon2';
 import { prisma } from './prisma';
 import type { Role } from '@prisma/client';
 
@@ -12,11 +12,11 @@ export function hashToken(rawToken: string): string {
 }
 
 export async function hashPassword(password: string): Promise<string> {
-  return argon2.hash(password);
+  return hash(password, { algorithm: 2 }); // 2 = Argon2id
 }
 
-export async function verifyPassword(hash: string, password: string): Promise<boolean> {
-  return argon2.verify(hash, password);
+export async function verifyPassword(storedHash: string, password: string): Promise<boolean> {
+  return verify(storedHash, password);
 }
 
 export async function createSession(userId: string, userAgent?: string, ipAddress?: string) {

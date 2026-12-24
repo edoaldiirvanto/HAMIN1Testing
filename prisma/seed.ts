@@ -1,10 +1,10 @@
 import { PrismaClient, Role } from '@prisma/client';
-import argon2 from 'argon2';
+import { hash } from '@node-rs/argon2';
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const defaultPassword = await argon2.hash('HpiDemo2026!');
+  const defaultPassword = await hash('HpiDemo2026!', { algorithm: 2 }); // 2 = Argon2id
 
   const ops = await prisma.department.upsert({
     where: { code: 'OPS' },
