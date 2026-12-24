@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AppShell, Button, Calendar, Card, Field, fieldInputClass, type CalendarEvent } from '@/components/ui';
 
 export default function HrdKalenderPage() {
@@ -15,7 +15,7 @@ export default function HrdKalenderPage() {
   const startOffset = firstDay === 0 ? 6 : firstDay - 1;
   const monthLabel = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 
-  async function load() {
+  const load = useCallback(async () => {
     const res = await fetch('/api/calendar');
     if (!res.ok) return;
     const d = await res.json();
@@ -38,11 +38,11 @@ export default function HrdKalenderPage() {
       }
     }
     setEvents(list);
-  }
+  }, [year, month]);
 
   useEffect(() => {
     void load();
-  }, [year, month]);
+  }, [load]);
 
   async function addHoliday(e: React.FormEvent) {
     e.preventDefault();
