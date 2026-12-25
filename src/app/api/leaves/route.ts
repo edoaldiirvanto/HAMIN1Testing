@@ -270,6 +270,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ leave: created }, { status: 201 });
   } catch (err) {
     console.error('Create leave error:', err);
-    return NextResponse.json({ error: 'Gagal membuat pengajuan cuti.' }, { status: 500 });
+    const message =
+      err instanceof Error && err.message.includes('Konfigurasi S3')
+        ? err.message
+        : 'Gagal membuat pengajuan cuti. Pastikan database sudah disinkronkan (prisma db push).';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
