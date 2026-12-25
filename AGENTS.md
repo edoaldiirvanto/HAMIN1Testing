@@ -76,3 +76,10 @@ HEMAT TOKEN
 - Tanya hanya jika benar-benar buntu; selain itu pakai default dan catat.
 - Akhiri fase dengan perbarui docs/PROGRESS.md (selesai, sisa, keputusan)
   dan laporan maksimal 5 baris.
+
+ATURAN CUTI & LAMPIRAN (PEMBARUAN)
+- Cuti biasa hanya "Cuti Tahunan" (12 hari kerja/tahun); jenis cuti lain dinonaktifkan, tidak dihapus.
+- Form Ajukan Cuti: tanggal, alasan, satu area "Dokumen Pendukung" (opsional), dan checkbox "Tidak masuk karena sakit" (surat dokter wajib, label "Izin Sakit", tidak memotong saldo tahunan).
+- Halaman terpisah "Cuti Melahirkan": surat keterangan dokter wajib, durasi awal 3 bulan, dapat diperpanjang hingga 6 bulan untuk kondisi khusus dengan surat dokter, tidak memotong saldo tahunan.
+- Lampiran: PDF/JPG/PNG, total maks 4 MB, validasi tipe & ukuran di server, disimpan di private S3-compatible bucket (env AWS_* dan S3_BUCKET), unduh hanya lewat endpoint berotorisasi (pemilik, atasannya, HRD).
+- Password seed diambil dari env SEED_PASSWORD (tanpa hardcode).

@@ -17,6 +17,7 @@ export const ROLE_MENUS: Record<UserRole, NavItem[]> = {
   karyawan: [
     { label: 'Dashboard', href: '/karyawan' },
     { label: 'Ajukan Cuti', href: '/karyawan/ajukan' },
+    { label: 'Cuti Melahirkan', href: '/karyawan/melahirkan' },
     { label: 'Saldo Cuti', href: '/karyawan/saldo' },
     { label: 'Riwayat Cuti', href: '/karyawan/riwayat' },
     { label: 'Kalender Perusahaan', href: '/karyawan/kalender' },
@@ -39,7 +40,6 @@ export const ROLE_MENUS: Record<UserRole, NavItem[]> = {
     { label: 'Semua Pengajuan', href: '/hrd/pengajuan' },
     { label: 'Data Karyawan', href: '/hrd/karyawan' },
     { label: 'Saldo dan Hak Cuti', href: '/hrd/saldo' },
-    { label: 'Jenis dan Kebijakan Cuti', href: '/hrd/kebijakan' },
     { label: 'Kalender Perusahaan', href: '/hrd/kalender' },
     { label: 'Laporan', href: '/hrd/laporan' },
     { label: 'Audit Log', href: '/hrd/audit' },

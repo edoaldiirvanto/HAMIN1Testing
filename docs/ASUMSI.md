@@ -10,3 +10,6 @@ Dokumen ini mencatat keputusan default sementara yang belum dikunci di `docs/PRD
 6. **Peran Manajemen**: Role baca-saja (*read-only*) untuk melihat dashboard ringkasan dan laporan.
 7. **Status Pengajuan**: Status `Draft` menggunakan badge netral. Aksi "Diajukan" dicatat di lini masa (*timeline*), lalu status langsung menjadi `Menunggu Atasan`.
 8. **Menu Administrator**: Mengikuti PRD 9.4; fitur "Keamanan & Sesi" serta "Backup & Pemeliharaan" masuk sebagai tab di halaman Konfigurasi Sistem.
+
+9. **Penyederhanaan Jenis Cuti**: Cuti biasa hanya **Cuti Tahunan** (12 hari kerja/tahun). **Izin Sakit** (checkbox pada form Ajukan Cuti) dan **Cuti Melahirkan** (halaman terpisah, 3–6 bulan dengan surat dokter) tidak memotong saldo Cuti Tahunan.
+10. **Penyimpanan Lampiran**: Berkas PDF/JPG/PNG (maks 4 MB total) disimpan di private S3-compatible bucket (`AWS_*`, `S3_BUCKET`) dan diunduh melalui endpoint berotorisasi.

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Role } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { getPrivateObject } from '@/lib/s3';
 
 export async function GET(
   _req: NextRequest,
@@ -29,12 +30,17 @@ export async function GET(
     return NextResponse.json({ error: 'Tidak memiliki akses ke lampiran ini.' }, { status: 403 });
   }
 
-  return NextResponse.json({
-    attachment: {
-      id: attachment.id,
-      fileName: attachment.fileName,
-      mimeType: attachment.mimeType,
-      sizeBytes: attachment.sizeBytes,
-    },
-  });
+  try {
+    const bytes = await getPrivateObject(attachment.storageKey);
+    return new NextResponse(Buffer.from(bytes), {
+      status: 200,
+      headers: {
+        'Content-Type': attachment.mimeType,
+        'Content-Disposition': `attachment; filename="${encodeURIComponent(attachment.fileName)}"`,
+        'Cache-Control': 'no-store',
+      },
+    });
+  } catch {
+    return NextResponse.json({ error: 'Gagal mengunduh lampiran dari penyimpanan.' }, { status: 500 });
+  }
 }

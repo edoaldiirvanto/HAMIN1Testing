@@ -73,8 +73,8 @@ export async function POST(
           data: { status: LeaveStatus.DIBATALKAN },
         });
 
-        // If previously approved, create a correction ledger entry (only once)
-        if (leave.status === LeaveStatus.DISETUJUI) {
+        // If previously approved & Cuti Tahunan, create a correction ledger entry (only once)
+        if (leave.status === LeaveStatus.DISETUJUI && leave.category === 'TAHUNAN') {
           const alreadyCorrected = await tx.leaveBalanceLedger.findFirst({
             where: { leaveRequestId: leave.id, reason: 'KOREKSI_PEMBATALAN' },
           });
@@ -151,20 +151,22 @@ export async function POST(
           },
         });
 
-        const existingDeduction = await tx.leaveBalanceLedger.findFirst({
-          where: { leaveRequestId: leave.id, reason: 'PEMOTONGAN_CUTI' },
-        });
-        if (!existingDeduction) {
-          await tx.leaveBalanceLedger.create({
-            data: {
-              userId: leave.userId,
-              leaveTypeId: leave.leaveTypeId,
-              year: leave.startDate.getUTCFullYear(),
-              delta: -leave.workingDays,
-              reason: 'PEMOTONGAN_CUTI',
-              leaveRequestId: leave.id,
-            },
+        if (leave.category === 'TAHUNAN') {
+          const existingDeduction = await tx.leaveBalanceLedger.findFirst({
+            where: { leaveRequestId: leave.id, reason: 'PEMOTONGAN_CUTI' },
           });
+          if (!existingDeduction) {
+            await tx.leaveBalanceLedger.create({
+              data: {
+                userId: leave.userId,
+                leaveTypeId: leave.leaveTypeId,
+                year: leave.startDate.getUTCFullYear(),
+                delta: -leave.workingDays,
+                reason: 'PEMOTONGAN_CUTI',
+                leaveRequestId: leave.id,
+              },
+            });
+          }
         }
 
         await tx.leaveApprovalHistory.create({

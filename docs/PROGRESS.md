@@ -42,3 +42,12 @@
 - PWA `public/manifest.webmanifest` dan `public/sw.js` (tidak melakukan cache pada data karyawan, lampiran, atau respons `/api/`).
 - `README.md` berisi panduan instalasi, cara menjalankan, daftar akun demo, dan perintah backup PostgreSQL.
 - Validasi akhir Fase 5: `lint`, `typecheck`, `test` (10/10), dan `build` lulus.
+
+## Pembaruan Aturan Cuti & Lampiran S3 (Selesai)
+- Cuti biasa disederhanakan hanya **Cuti Tahunan** (12 hari kerja/tahun); jenis cuti lain dinonaktifkan di DB tanpa dihapus; halaman `/hrd/kebijakan` & API `/api/hrd/policies` dihapus.
+- Helper `ensureAnnualLeaveAllocation` menjamin semua karyawan aktif mendapat 12 hari Cuti Tahunan via ledger tanpa duplikasi.
+- Form `/karyawan/ajukan` mendukung checkbox **Tidak masuk karena sakit** (label `Izin Sakit`, surat dokter wajib, tidak memotong saldo tahunan) dan upload **Dokumen Pendukung** (PDF/JPG/PNG, maks 4 MB total).
+- Halaman terpisah `/karyawan/melahirkan` (3–6 bulan dengan surat dokter wajib, tidak memotong saldo tahunan).
+- Lampiran disimpan di private S3-compatible bucket (`src/lib/s3.ts`) dan diunduh lewat `/api/leaves/attachments/[id]` (pemilik, atasan, HRD).
+- `prisma/seed.ts` membaca `SEED_PASSWORD` dari environment variable.
+- Validasi: `lint`, `typecheck`, `test` (13/13), dan `build` lulus.

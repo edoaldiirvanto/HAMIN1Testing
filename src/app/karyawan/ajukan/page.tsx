@@ -1,46 +1,41 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell, Banner, Button, Card, Field, fieldInputClass } from '@/components/ui';
 
-interface LeaveTypeItem {
-  id: string;
-  code: string;
-  name: string;
-  defaultQuota: number;
-  requiresAttachment: boolean;
-}
-
 export default function AjukanCutiPage() {
   const router = useRouter();
-  const [types, setTypes] = useState<LeaveTypeItem[]>([]);
-  const [leaveTypeId, setLeaveTypeId] = useState('');
+  const [isSick, setIsSick] = useState(false);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    fetch('/api/leaves/types')
-      .then((r) => r.json())
-      .then((d) => {
-        const list = d.types ?? [];
-        setTypes(list);
-        if (list[0]) setLeaveTypeId(list[0].id);
-      })
-      .catch(() => {});
-  }, []);
-
   async function submitForm(submitNow: boolean) {
     setError('');
+    if (isSick && files.length === 0) {
+      setError('Surat keterangan dokter wajib dilampirkan untuk Izin Sakit.');
+      return;
+    }
+
     setLoading(true);
     try {
+      const form = new FormData();
+      form.append('category', isSick ? 'IZIN_SAKIT' : 'TAHUNAN');
+      form.append('startDate', startDate);
+      form.append('endDate', endDate);
+      form.append('reason', reason);
+      form.append('submitNow', String(submitNow));
+      for (const f of files) {
+        form.append('files', f);
+      }
+
       const res = await fetch('/api/leaves', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ leaveTypeId, startDate, endDate, reason, submitNow }),
+        body: form,
       });
       const data = await res.json();
       if (!res.ok) {
@@ -58,8 +53,12 @@ export default function AjukanCutiPage() {
   return (
     <AppShell
       role="karyawan"
-      title="Ajukan Cuti"
-      subtitle="Isi formulir pengajuan cuti sesuai kebijakan perusahaan"
+      title={isSick ? 'Ajukan Izin Sakit' : 'Ajukan Cuti Tahunan'}
+      subtitle={
+        isSick
+          ? 'Izin Sakit tidak memotong saldo Cuti Tahunan dan wajib melampirkan surat dokter'
+          : 'Pengajuan Cuti Tahunan (12 hari kerja per tahun)'
+      }
       backHref="/karyawan"
       backLabel="Kembali ke Dashboard"
     >
@@ -73,20 +72,17 @@ export default function AjukanCutiPage() {
           }}
           className="flex flex-col gap-gutter-md"
         >
-          <Field id="leave-type" label="Jenis Cuti" required>
-            <select
-              id="leave-type"
-              value={leaveTypeId}
-              onChange={(e) => setLeaveTypeId(e.target.value)}
-              className={fieldInputClass}
-            >
-              {types.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} (Kuota {t.defaultQuota} hari)
-                </option>
-              ))}
-            </select>
-          </Field>
+          <label className="inline-flex items-center gap-gutter-sm cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={isSick}
+              onChange={(e) => setIsSick(e.target.checked)}
+              className="rounded-sm border-light-outline text-deep-blue focus:ring-deep-blue"
+            />
+            <span className="text-label-lg text-light-on-surface">
+              Tidak masuk karena sakit (Izin Sakit)
+            </span>
+          </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
             <Field id="start-date" label="Tanggal Mulai" required>
@@ -111,16 +107,43 @@ export default function AjukanCutiPage() {
             </Field>
           </div>
 
-          <Field id="reason" label="Alasan Cuti" required>
+          <Field id="reason" label="Alasan" required>
             <textarea
               id="reason"
               rows={3}
               required
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Tuliskan alasan pengajuan cuti..."
+              placeholder={isSick ? 'Jelaskan kondisi sakit...' : 'Tuliskan alasan pengajuan cuti...'}
               className={fieldInputClass}
             />
+          </Field>
+
+          <Field
+            id="supporting-docs"
+            label="Dokumen Pendukung"
+            required={isSick}
+            hint="Format: PDF, JPG, atau PNG. Total maksimal 4 MB."
+          >
+            <div className="border-2 border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-low/40">
+              <input
+                id="supporting-docs"
+                type="file"
+                multiple
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+                className="block w-full text-body-md text-light-on-surface"
+              />
+              {files.length > 0 ? (
+                <ul className="mt-gutter-sm space-y-1 text-label-sm text-light-on-surface-variant">
+                  {files.map((f) => (
+                    <li key={f.name}>
+                      {f.name} ({(f.size / 1024).toFixed(0)} KB)
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
           </Field>
 
           <div className="flex flex-wrap justify-end gap-gutter-sm pt-gutter-sm">

@@ -128,6 +128,12 @@ enum HolidayType {
   PERUSAHAAN
 }
 
+enum LeaveCategory {
+  TAHUNAN
+  IZIN_SAKIT
+  MELAHIRKAN
+}
+
 model LeaveType {
   id                 String               @id @default(cuid())
   code               String               @unique
@@ -148,9 +154,11 @@ model LeaveRequest {
   requestNumber String                 @unique
   userId        String
   user          User                   @relation("UserLeaveRequests", fields: [userId], references: [id])
-  leaveTypeId   String
-  leaveType     LeaveType              @relation(fields: [leaveTypeId], references: [id])
-  startDate     DateTime
+  leaveTypeId     String
+  leaveType       LeaveType              @relation(fields: [leaveTypeId], references: [id])
+  category        LeaveCategory          @default(TAHUNAN)
+  maternityMonths Int?
+  startDate       DateTime
   endDate       DateTime
   workingDays   Int
   reason        String

@@ -4,7 +4,11 @@ import { hash } from '@node-rs/argon2';
 const prisma = new PrismaClient();
 
 async function main() {
-  const defaultPassword = await hash('HpiDemo2026!', { algorithm: 2 }); // 2 = Argon2id
+  const seedPassword = process.env.SEED_PASSWORD;
+  if (!seedPassword) {
+    throw new Error('Environment variable SEED_PASSWORD wajib diisi sebelum menjalankan seed.');
+  }
+  const defaultPassword = await hash(seedPassword, { algorithm: 2 }); // 2 = Argon2id
 
 
   const ops = await prisma.department.upsert({
@@ -161,50 +165,32 @@ async function main() {
 
   const annual = await prisma.leaveType.upsert({
     where: { code: 'TAHUNAN' },
-    update: { name: 'Cuti Tahunan', defaultQuota: 12, requiresAttachment: false },
-    create: { code: 'TAHUNAN', name: 'Cuti Tahunan', defaultQuota: 12, requiresAttachment: false },
+    update: { name: 'Cuti Tahunan', defaultQuota: 12, requiresAttachment: false, isActive: true },
+    create: { code: 'TAHUNAN', name: 'Cuti Tahunan', defaultQuota: 12, requiresAttachment: false, isActive: true },
   });
-  const sick = await prisma.leaveType.upsert({
-    where: { code: 'SAKIT' },
-    update: { name: 'Cuti Sakit', defaultQuota: 14, requiresAttachment: true },
-    create: { code: 'SAKIT', name: 'Cuti Sakit', defaultQuota: 14, requiresAttachment: true },
+  await prisma.leaveType.updateMany({
+    where: { code: { not: 'TAHUNAN' } },
+    data: { isActive: false },
   });
-  const important = await prisma.leaveType.upsert({
-    where: { code: 'PENTING' },
-    update: { name: 'Cuti Alasan Penting', defaultQuota: 3, requiresAttachment: true },
-    create: { code: 'PENTING', name: 'Cuti Alasan Penting', defaultQuota: 3, requiresAttachment: true },
-  });
-  await prisma.leaveType.upsert({
-    where: { code: 'MELAHIRKAN' },
-    update: { name: 'Cuti Melahirkan', defaultQuota: 90, requiresAttachment: true },
-    create: { code: 'MELAHIRKAN', name: 'Cuti Melahirkan', defaultQuota: 90, requiresAttachment: true },
-  });
-  await prisma.leaveType.upsert({
-    where: { code: 'NIKAH' },
-    update: { name: 'Cuti Menikah', defaultQuota: 3, requiresAttachment: true },
-    create: { code: 'NIKAH', name: 'Cuti Menikah', defaultQuota: 3, requiresAttachment: true },
-  });
-
+  const sick = annual;
+  const important = annual;
 
   const year = 2026;
   const users = await prisma.user.findMany({ where: { isActive: true } });
-  const allLeaveTypes = await prisma.leaveType.findMany({ where: { isActive: true } });
   for (const u of users) {
-    for (const lt of allLeaveTypes) {
-      const existing = await prisma.leaveBalanceLedger.findFirst({
-        where: { userId: u.id, leaveTypeId: lt.id, year, reason: 'ALOKASI_AWAL' },
+    const existing = await prisma.leaveBalanceLedger.findFirst({
+      where: { userId: u.id, leaveTypeId: annual.id, year, reason: 'ALOKASI_AWAL' },
+    });
+    if (!existing) {
+      await prisma.leaveBalanceLedger.create({
+        data: {
+          userId: u.id,
+          leaveTypeId: annual.id,
+          year,
+          delta: 12,
+          reason: 'ALOKASI_AWAL',
+        },
       });
-      if (!existing) {
-        await prisma.leaveBalanceLedger.create({
-          data: {
-            userId: u.id,
-            leaveTypeId: lt.id,
-            year,
-            delta: lt.defaultQuota,
-            reason: 'ALOKASI_AWAL',
-          },
-        });
-      }
     }
   }
 

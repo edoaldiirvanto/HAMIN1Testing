@@ -1,17 +1,11 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { LeaveStatus, Role } from '@prisma/client';
-import { z } from 'zod';
+import { LeaveCategory, LeaveStatus, Role } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { calculateWorkingDays, computeBalanceFromLedger } from '@/lib/leave-calc';
-
-const createLeaveSchema = z.object({
-  leaveTypeId: z.string().min(1),
-  startDate: z.string().min(1),
-  endDate: z.string().min(1),
-  reason: z.string().min(3, 'Alasan cuti minimal 3 karakter'),
-  submitNow: z.boolean().default(true),
-});
+import { ensureAnnualLeaveAllocation } from '@/lib/leave-balance';
+import { uploadPrivateObject, validateAttachmentBatch } from '@/lib/s3';
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
@@ -49,6 +43,7 @@ export async function GET(req: NextRequest) {
     include: {
       leaveType: { select: { name: true, code: true } },
       histories: { orderBy: { createdAt: 'asc' } },
+      attachments: { select: { id: true, fileName: true, sizeBytes: true } },
     },
     orderBy: { createdAt: 'desc' },
   });
@@ -62,19 +57,87 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-    const parsed = createLeaveSchema.safeParse(body);
-    if (!parsed.success) {
+    const contentType = req.headers.get('content-type') ?? '';
+    let startDateStr = '';
+    let endDateStr = '';
+    let reason = '';
+    let submitNow = true;
+    let category: LeaveCategory = LeaveCategory.TAHUNAN;
+    let maternityMonths: number | null = null;
+    const files: File[] = [];
+
+    if (contentType.includes('multipart/form-data')) {
+      const form = await req.formData();
+      startDateStr = String(form.get('startDate') ?? '');
+      endDateStr = String(form.get('endDate') ?? '');
+      reason = String(form.get('reason') ?? '');
+      submitNow = String(form.get('submitNow') ?? 'true') === 'true';
+      const rawCat = String(form.get('category') ?? 'TAHUNAN');
+      if (rawCat === 'IZIN_SAKIT' || rawCat === 'MELAHIRKAN') {
+        category = rawCat;
+      }
+      const rawMonths = form.get('maternityMonths');
+      if (rawMonths) {
+        maternityMonths = Number(rawMonths);
+      }
+      for (const entry of form.getAll('files')) {
+        if (entry instanceof File && entry.size > 0) {
+          files.push(entry);
+        }
+      }
+    } else {
+      const body = await req.json();
+      startDateStr = String(body.startDate ?? '');
+      endDateStr = String(body.endDate ?? '');
+      reason = String(body.reason ?? '');
+      submitNow = body.submitNow !== false;
+      if (body.category === 'IZIN_SAKIT' || body.category === 'MELAHIRKAN') {
+        category = body.category;
+      }
+      if (typeof body.maternityMonths === 'number') {
+        maternityMonths = body.maternityMonths;
+      }
+    }
+
+    if (reason.trim().length < 3) {
+      return NextResponse.json({ error: 'Alasan minimal 3 karakter.' }, { status: 400 });
+    }
+
+    const startDate = new Date(startDateStr);
+    const endDate = new Date(endDateStr);
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate < startDate) {
+      return NextResponse.json({ error: 'Rentang tanggal tidak valid.' }, { status: 400 });
+    }
+
+    if (category === LeaveCategory.IZIN_SAKIT && files.length === 0) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? 'Input tidak valid' },
+        { error: 'Surat keterangan dokter wajib dilampirkan untuk Izin Sakit.' },
         { status: 400 },
       );
     }
 
-    const startDate = new Date(parsed.data.startDate);
-    const endDate = new Date(parsed.data.endDate);
-    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate < startDate) {
-      return NextResponse.json({ error: 'Rentang tanggal tidak valid.' }, { status: 400 });
+    if (category === LeaveCategory.MELAHIRKAN) {
+      if (files.length === 0) {
+        return NextResponse.json(
+          { error: 'Surat keterangan dokter wajib dilampirkan untuk Cuti Melahirkan.' },
+          { status: 400 },
+        );
+      }
+      if (!maternityMonths || maternityMonths < 3 || maternityMonths > 6) {
+        return NextResponse.json(
+          { error: 'Durasi Cuti Melahirkan harus antara 3 sampai 6 bulan.' },
+          { status: 400 },
+        );
+      }
+    }
+
+    if (files.length > 0) {
+      const check = validateAttachmentBatch(
+        files.map((f) => ({ name: f.name, type: f.type, size: f.size })),
+      );
+      if (!check.valid) {
+        return NextResponse.json({ error: check.error }, { status: 400 });
+      }
     }
 
     const holidays = await prisma.holiday.findMany({
@@ -93,7 +156,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check overlapping active/pending requests
     const overlap = await prisma.leaveRequest.findFirst({
       where: {
         userId: user.id,
@@ -117,20 +179,43 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check balance
     const year = startDate.getUTCFullYear();
-    const ledgers = await prisma.leaveBalanceLedger.findMany({
-      where: { userId: user.id, leaveTypeId: parsed.data.leaveTypeId, year },
-    });
-    const balance = computeBalanceFromLedger(ledgers);
-    if (parsed.data.submitNow && balance < workingDays) {
-      return NextResponse.json(
-        { error: `Saldo cuti tidak mencukupi (tersedia ${balance} hari, butuh ${workingDays} hari).` },
-        { status: 400 },
-      );
+    const annualTypeId = await ensureAnnualLeaveAllocation(user.id, year);
+
+    if (category === LeaveCategory.TAHUNAN && submitNow) {
+      const ledgers = await prisma.leaveBalanceLedger.findMany({
+        where: { userId: user.id, leaveTypeId: annualTypeId, year },
+      });
+      const balance = computeBalanceFromLedger(ledgers);
+      if (balance < workingDays) {
+        return NextResponse.json(
+          { error: `Saldo Cuti Tahunan tidak mencukupi (tersedia ${balance} hari, butuh ${workingDays} hari).` },
+          { status: 400 },
+        );
+      }
     }
 
-    const status = parsed.data.submitNow ? LeaveStatus.MENUNGGU_ATASAN : LeaveStatus.DRAFT;
+    // Upload attachments to private S3 bucket
+    const uploadedAttachments: Array<{
+      fileName: string;
+      mimeType: string;
+      sizeBytes: number;
+      storageKey: string;
+    }> = [];
+
+    for (const f of files) {
+      const buf = Buffer.from(await f.arrayBuffer());
+      const key = `leaves/${user.id}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}-${f.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      await uploadPrivateObject(key, buf, f.type);
+      uploadedAttachments.push({
+        fileName: f.name,
+        mimeType: f.type,
+        sizeBytes: f.size,
+        storageKey: key,
+      });
+    }
+
+    const status = submitNow ? LeaveStatus.MENUNGGU_ATASAN : LeaveStatus.DRAFT;
     const requestNumber = `CUTI-${year}-${String(Math.floor(1000 + Math.random() * 9000))}`;
 
     const created = await prisma.$transaction(async (tx) => {
@@ -138,17 +223,28 @@ export async function POST(req: NextRequest) {
         data: {
           requestNumber,
           userId: user.id,
-          leaveTypeId: parsed.data.leaveTypeId,
+          leaveTypeId: annualTypeId,
+          category,
+          maternityMonths,
           startDate,
           endDate,
           workingDays,
-          reason: parsed.data.reason.trim(),
+          reason: reason.trim(),
           status,
           managerId: user.managerId,
         },
       });
 
-      if (parsed.data.submitNow) {
+      if (uploadedAttachments.length > 0) {
+        await tx.leaveAttachment.createMany({
+          data: uploadedAttachments.map((a) => ({
+            leaveRequestId: leave.id,
+            ...a,
+          })),
+        });
+      }
+
+      if (submitNow) {
         await tx.leaveApprovalHistory.create({
           data: {
             leaveRequestId: leave.id,
@@ -161,10 +257,10 @@ export async function POST(req: NextRequest) {
       await tx.auditLog.create({
         data: {
           actorId: user.id,
-          action: parsed.data.submitNow ? 'LEAVE_SUBMIT' : 'LEAVE_DRAFT',
+          action: submitNow ? 'LEAVE_SUBMIT' : 'LEAVE_DRAFT',
           targetType: 'LeaveRequest',
           targetId: leave.id,
-          detail: { requestNumber, workingDays },
+          detail: { requestNumber, category, workingDays },
         },
       });
 
@@ -172,7 +268,8 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ leave: created }, { status: 201 });
-  } catch {
+  } catch (err) {
+    console.error('Create leave error:', err);
     return NextResponse.json({ error: 'Gagal membuat pengajuan cuti.' }, { status: 500 });
   }
 }
