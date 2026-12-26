@@ -30,16 +30,17 @@ function getS3Client(): { client: S3Client; bucket: string } {
   const region = process.env.AWS_REGION ?? 'ap-southeast-1';
   const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
   const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
-  const endpoint = process.env.AWS_ENDPOINT;
+  // Neon Object Storage exposes its endpoint using the AWS-standard variable.
+  const endpoint = process.env.AWS_ENDPOINT_URL_S3 ?? process.env.AWS_ENDPOINT;
 
-  if (!bucket || !accessKeyId || !secretAccessKey) {
-    throw new Error('Konfigurasi S3 (S3_BUCKET, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY) belum lengkap.');
+  if (!bucket || !accessKeyId || !secretAccessKey || !endpoint) {
+    throw new Error('Konfigurasi Neon Object Storage belum lengkap (S3_BUCKET, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_ENDPOINT_URL_S3).');
   }
 
   const client = new S3Client({
     region,
-    endpoint: endpoint || undefined,
-    forcePathStyle: Boolean(endpoint),
+    endpoint,
+    forcePathStyle: true,
     credentials: { accessKeyId, secretAccessKey },
   });
 
