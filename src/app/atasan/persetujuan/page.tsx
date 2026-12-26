@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { AppShell, Badge, Button, Table } from '@/components/ui';
+import { LeaveDetailModal } from '@/components/LeaveDetailModal';
 
 interface TeamLeaveRow {
   id: string;
@@ -16,6 +17,7 @@ interface TeamLeaveRow {
 
 export default function AtasanPersetujuanPage() {
   const [leaves, setLeaves] = useState<TeamLeaveRow[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   async function load() {
     const res = await fetch('/api/leaves?scope=team');
@@ -72,6 +74,9 @@ export default function AtasanPersetujuanPage() {
             align: 'right',
             render: (l) => (
               <div className="flex justify-end gap-gutter-xs">
+                <Button variant="row" onClick={() => setSelectedId(l.id)}>
+                  Detail
+                </Button>
                 <Button variant="approve" className="px-3 py-1 text-label-sm" onClick={() => void act(l.id, 'approve_manager')}>
                   Setuju
                 </Button>
@@ -89,6 +94,7 @@ export default function AtasanPersetujuanPage() {
         keyExtractor={(l) => l.id}
         paginationText={`Menampilkan ${pending.length} pengajuan menunggu`}
       />
+      <LeaveDetailModal leaveId={selectedId} onClose={() => setSelectedId(null)} />
     </AppShell>
   );
 }

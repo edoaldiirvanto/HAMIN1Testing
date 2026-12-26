@@ -55,6 +55,16 @@ export async function POST(
         await tx.leaveApprovalHistory.create({
           data: { leaveRequestId: leave.id, actorId: user.id, action: 'DIAJUKAN', note },
         });
+        if (leave.managerId) {
+          await tx.notification.create({
+            data: {
+              userId: leave.managerId,
+              title: 'Pengajuan Cuti Baru',
+              message: `${user.name} mengajukan cuti (${leave.requestNumber}).`,
+              link: '/atasan/persetujuan',
+            },
+          });
+        }
         return { status: 200, leave: updated };
       }
 
@@ -95,6 +105,31 @@ export async function POST(
         await tx.leaveApprovalHistory.create({
           data: { leaveRequestId: leave.id, actorId: user.id, action: 'DIBATALKAN', note },
         });
+        if (leave.status === LeaveStatus.MENUNGGU_ATASAN && leave.managerId) {
+          await tx.notification.create({
+            data: {
+              userId: leave.managerId,
+              title: 'Pengajuan Dibatalkan',
+              message: `Pengajuan ${leave.requestNumber} telah dibatalkan oleh karyawan.`,
+              link: '/atasan/riwayat',
+            },
+          });
+        } else if (leave.status === LeaveStatus.MENUNGGU_HRD || leave.status === LeaveStatus.DISETUJUI) {
+          const hrdUsers = await tx.user.findMany({
+            where: { role: Role.HRD, isActive: true },
+            select: { id: true },
+          });
+          if (hrdUsers.length > 0) {
+            await tx.notification.createMany({
+              data: hrdUsers.map((h) => ({
+                userId: h.id,
+                title: 'Pengajuan Dibatalkan',
+                message: `Pengajuan ${leave.requestNumber} telah dibatalkan oleh karyawan.`,
+                link: '/hrd/pengajuan',
+              })),
+            });
+          }
+        }
         return { status: 200, leave: updated };
       }
 
@@ -119,6 +154,34 @@ export async function POST(
         await tx.leaveApprovalHistory.create({
           data: { leaveRequestId: leave.id, actorId: user.id, action: action.toUpperCase(), note },
         });
+        if (action === 'approve_manager') {
+          const hrdUsers = await tx.user.findMany({
+            where: { role: Role.HRD, isActive: true },
+            select: { id: true },
+          });
+          if (hrdUsers.length > 0) {
+            await tx.notification.createMany({
+              data: hrdUsers.map((h) => ({
+                userId: h.id,
+                title: 'Validasi HRD Menunggu',
+                message: `Pengajuan ${leave.requestNumber} telah disetujui Atasan dan menunggu validasi HRD.`,
+                link: '/hrd/validasi',
+              })),
+            });
+          }
+        } else {
+          await tx.notification.create({
+            data: {
+              userId: leave.userId,
+              title: action === 'revise_manager' ? 'Pengajuan Perlu Revisi' : 'Pengajuan Ditolak Atasan',
+              message:
+                action === 'revise_manager'
+                  ? `Pengajuan ${leave.requestNumber} diminta revisi oleh Atasan.`
+                  : `Pengajuan ${leave.requestNumber} ditolak oleh Atasan.`,
+              link: '/karyawan/riwayat',
+            },
+          });
+        }
         return { status: 200, leave: updated };
       }
 
@@ -137,6 +200,14 @@ export async function POST(
           });
           await tx.leaveApprovalHistory.create({
             data: { leaveRequestId: leave.id, actorId: user.id, action: 'DITOLAK_HRD', note },
+          });
+          await tx.notification.create({
+            data: {
+              userId: leave.userId,
+              title: 'Pengajuan Ditolak HRD',
+              message: `Pengajuan ${leave.requestNumber} ditolak oleh HRD.`,
+              link: '/karyawan/riwayat',
+            },
           });
           return { status: 200, leave: updated };
         }
@@ -171,6 +242,14 @@ export async function POST(
 
         await tx.leaveApprovalHistory.create({
           data: { leaveRequestId: leave.id, actorId: user.id, action: 'DISETUJUI_HRD', note },
+        });
+        await tx.notification.create({
+          data: {
+            userId: leave.userId,
+            title: 'Pengajuan Disetujui Final',
+            message: `Pengajuan ${leave.requestNumber} telah disetujui final oleh HRD.`,
+            link: '/karyawan/riwayat',
+          },
         });
         await tx.auditLog.create({
           data: {

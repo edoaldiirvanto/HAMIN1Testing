@@ -252,6 +252,22 @@ export async function POST(req: NextRequest) {
             action: 'DIAJUKAN',
           },
         });
+        if (user.managerId) {
+          const catLabel =
+            category === LeaveCategory.IZIN_SAKIT
+              ? 'Izin Sakit'
+              : category === LeaveCategory.MELAHIRKAN
+                ? 'Cuti Melahirkan'
+                : 'Cuti Tahunan';
+          await tx.notification.create({
+            data: {
+              userId: user.managerId,
+              title: 'Pengajuan Cuti Baru',
+              message: `${user.name} mengajukan ${catLabel} (${requestNumber}).`,
+              link: '/atasan/persetujuan',
+            },
+          });
+        }
       }
 
       await tx.auditLog.create({

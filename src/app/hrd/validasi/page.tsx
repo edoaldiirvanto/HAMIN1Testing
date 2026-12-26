@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { AppShell, Badge, Button, Table } from '@/components/ui';
+import { LeaveDetailModal } from '@/components/LeaveDetailModal';
 
 interface HrdLeaveRow {
   id: string;
@@ -14,6 +15,7 @@ interface HrdLeaveRow {
 
 export default function HrdValidasiPage() {
   const [leaves, setLeaves] = useState<HrdLeaveRow[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   async function load() {
     const res = await fetch('/api/leaves?scope=all');
@@ -70,6 +72,9 @@ export default function HrdValidasiPage() {
             align: 'right',
             render: (l) => (
               <div className="flex justify-end gap-gutter-xs">
+                <Button variant="row" onClick={() => setSelectedId(l.id)}>
+                  Detail
+                </Button>
                 <Button variant="approve" className="px-3 py-1 text-label-sm" onClick={() => void act(l.id, 'approve_hrd')}>
                   Setuju &amp; Finalisasi
                 </Button>
@@ -84,6 +89,7 @@ export default function HrdValidasiPage() {
         keyExtractor={(l) => l.id}
         paginationText={`Menampilkan ${pending.length} pengajuan menunggu HRD`}
       />
+      <LeaveDetailModal leaveId={selectedId} onClose={() => setSelectedId(null)} />
     </AppShell>
   );
 }

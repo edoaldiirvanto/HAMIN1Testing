@@ -3,6 +3,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, hashToken } from '@/lib/auth';
+import {
+  RESET_MAX_ATTEMPTS,
+  RESET_WINDOW_MS,
+  consumeRateLimit,
+  extractClientIp,
+  hashRateLimitKey,
+} from '@/lib/rate-limit';
 
 const requestSchema = z.object({
   mode: z.literal('request'),
@@ -29,10 +36,31 @@ export async function POST(req: NextRequest) {
     }
 
     if (parsed.data.mode === 'request') {
-      const user = await prisma.user.findUnique({
-        where: { email: parsed.data.email.trim().toLowerCase() },
+      const email = parsed.data.email.trim().toLowerCase();
+      const clientIp = extractClientIp(req.headers);
+      const ipKey = hashRateLimitKey('reset_ip', clientIp);
+      const emailKey = hashRateLimitKey('reset_email', email);
+
+      const rl = await consumeRateLimit({
+        action: 'AUTH_RESET_REQUEST_RL',
+        keys: [ipKey, emailKey],
+        limit: RESET_MAX_ATTEMPTS,
+        windowMs: RESET_WINDOW_MS,
+        ipAddress: clientIp,
       });
 
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: 'Terlalu banyak permintaan reset sandi. Silakan coba lagi nanti.' },
+          { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } },
+        );
+      }
+
+      const user = await prisma.user.findUnique({
+        where: { email },
+      });
+
+      let demoToken: string | undefined;
       if (user && user.isActive) {
         const rawToken = crypto.randomBytes(24).toString('hex');
         await prisma.passwordResetToken.create({
@@ -50,11 +78,32 @@ export async function POST(req: NextRequest) {
             targetId: user.id,
           },
         });
+        if (process.env.DEMO_MODE === 'true' && process.env.NODE_ENV !== 'production') {
+          demoToken = rawToken;
+        }
       }
 
       return NextResponse.json({
         message: 'Jika email terdaftar, instruksi reset sandi telah dibuat.',
+        ...(demoToken ? { demoToken } : {}),
       });
+    }
+
+    const clientIp = extractClientIp(req.headers);
+    const confirmIpKey = hashRateLimitKey('reset_confirm_ip', clientIp);
+    const confirmRl = await consumeRateLimit({
+      action: 'AUTH_RESET_CONFIRM_RL',
+      keys: [confirmIpKey],
+      limit: RESET_MAX_ATTEMPTS,
+      windowMs: RESET_WINDOW_MS,
+      ipAddress: clientIp,
+    });
+
+    if (!confirmRl.allowed) {
+      return NextResponse.json(
+        { error: 'Terlalu banyak percobaan konfirmasi reset sandi. Silakan coba lagi nanti.' },
+        { status: 429, headers: { 'Retry-After': String(confirmRl.retryAfterSeconds) } },
+      );
     }
 
     const tokenHash = hashToken(parsed.data.token);

@@ -1,15 +1,41 @@
-import { NextResponse } from 'next/server';
-import { Role } from '@prisma/client';
+import { NextRequest, NextResponse } from 'next/server';
+import { LeaveStatus, Prisma, Role } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireRole } from '@/lib/auth';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const actor = await requireRole([Role.HRD, Role.MANAJEMEN]);
   if (!actor) {
     return NextResponse.json({ error: 'Tidak memiliki akses.' }, { status: 403 });
   }
 
+  const sp = req.nextUrl.searchParams;
+  const statusParam = sp.get('status');
+  const startDateParam = sp.get('startDate');
+  const endDateParam = sp.get('endDate');
+  const q = sp.get('q')?.trim();
+
+  const where: Prisma.LeaveRequestWhereInput = {};
+  if (statusParam && Object.values(LeaveStatus).includes(statusParam as LeaveStatus)) {
+    where.status = statusParam as LeaveStatus;
+  }
+  if (startDateParam) {
+    where.startDate = { gte: new Date(startDateParam) };
+  }
+  if (endDateParam) {
+    where.endDate = { lte: new Date(endDateParam) };
+  }
+  if (q) {
+    where.user = {
+      OR: [
+        { name: { contains: q, mode: 'insensitive' } },
+        { employeeId: { contains: q, mode: 'insensitive' } },
+      ],
+    };
+  }
+
   const leaves = await prisma.leaveRequest.findMany({
+    where,
     orderBy: { createdAt: 'desc' },
     include: {
       user: { select: { employeeId: true, name: true } },
@@ -22,7 +48,7 @@ export async function GET() {
       actorId: actor.id,
       action: 'REPORT_EXPORT_CSV',
       targetType: 'LeaveRequest',
-      detail: { count: leaves.length },
+      detail: { count: leaves.length, status: statusParam, q },
     },
   });
 

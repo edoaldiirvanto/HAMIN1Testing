@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { AppShell, Badge, Button, Table } from '@/components/ui';
+import { LeaveDetailModal } from '@/components/LeaveDetailModal';
 
 interface LeaveRow {
   id: string;
@@ -27,6 +28,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default function RiwayatCutiPage() {
   const [leaves, setLeaves] = useState<LeaveRow[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   async function load() {
     const res = await fetch('/api/leaves?scope=own');
@@ -89,6 +91,9 @@ export default function RiwayatCutiPage() {
             align: 'right',
             render: (l) => (
               <div className="flex justify-end gap-gutter-xs">
+                <Button variant="row" onClick={() => setSelectedId(l.id)}>
+                  Detail
+                </Button>
                 {l.status === 'DRAFT' || l.status === 'REVISI' ? (
                   <Button variant="row" onClick={() => void handleAction(l.id, 'submit')}>
                     Ajukan
@@ -109,6 +114,7 @@ export default function RiwayatCutiPage() {
         keyExtractor={(l) => l.id}
         paginationText={`Menampilkan ${leaves.length} pengajuan`}
       />
+      <LeaveDetailModal leaveId={selectedId} onClose={() => setSelectedId(null)} />
     </AppShell>
   );
 }
