@@ -12,7 +12,7 @@ export default async function CutiMelahirkanLayout({
   children: React.ReactNode;
 }) {
   const user = await getCurrentUser();
-  if (!user || ![Role.KARYAWAN, Role.ATASAN, Role.HRD].includes(user.role)) {
+  if (!user || user.role !== Role.KARYAWAN) {
     redirect('/karyawan');
   }
 
