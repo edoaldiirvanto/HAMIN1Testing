@@ -117,6 +117,16 @@ export async function POST(req: NextRequest) {
     }
 
     if (category === LeaveCategory.MELAHIRKAN) {
+      const employeeProfile = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { gender: true, maritalStatus: true },
+      });
+      if (user.role !== Role.KARYAWAN || employeeProfile?.gender !== 'PEREMPUAN' || employeeProfile?.maritalStatus !== 'MENIKAH') {
+        return NextResponse.json(
+          { error: 'Cuti Melahirkan hanya dapat diajukan oleh karyawan perempuan yang sudah menikah.' },
+          { status: 403 },
+        );
+      }
       if (files.length === 0) {
         return NextResponse.json(
           { error: 'Surat keterangan dokter wajib dilampirkan untuk Cuti Melahirkan.' },
