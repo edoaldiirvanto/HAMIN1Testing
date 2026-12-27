@@ -8,6 +8,8 @@ const updateUserSchema = z.object({
   name: z.string().min(2).optional(),
   role: z.nativeEnum(Role).optional(),
   isActive: z.boolean().optional(),
+  gender: z.enum(['LAKI_LAKI', 'PEREMPUAN']).nullable().optional(),
+  maritalStatus: z.enum(['BELUM_MENIKAH', 'MENIKAH']).nullable().optional(),
   departmentId: z.string().nullable().optional(),
   managerId: z.string().nullable().optional(),
 });
@@ -41,6 +43,8 @@ export async function PATCH(
         name: true,
         role: true,
         isActive: true,
+        gender: true,
+        maritalStatus: true,
       },
     });
 
