@@ -27,7 +27,20 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const menuItems = ROLE_MENUS[role];
+  const [maternityEligible, setMaternityEligible] = useState(false);
+  const menuItems = role === 'karyawan' && !maternityEligible
+    ? ROLE_MENUS[role].filter((item) => item.href !== '/karyawan/melahirkan')
+    : ROLE_MENUS[role];
+
+  useEffect(() => {
+    if (role !== 'karyawan') return;
+    fetch('/api/profile')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setMaternityEligible(
+        data?.profile?.gender === 'PEREMPUAN' && data?.profile?.maritalStatus === 'MENIKAH'
+      ))
+      .catch(() => setMaternityEligible(false));
+  }, [role]);
 
   useEffect(() => {
     setDrawerOpen(false);
