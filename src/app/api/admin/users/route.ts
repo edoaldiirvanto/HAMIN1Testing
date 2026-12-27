@@ -10,6 +10,8 @@ const createUserSchema = z.object({
   name: z.string().min(2, 'Nama minimal 2 karakter'),
   password: z.string().min(8, 'Kata sandi minimal 8 karakter'),
   role: z.nativeEnum(Role),
+  gender: z.enum(['LAKI_LAKI', 'PEREMPUAN']).nullable().optional(),
+  maritalStatus: z.enum(['BELUM_MENIKAH', 'MENIKAH']).nullable().optional(),
   departmentId: z.string().optional().nullable(),
   managerId: z.string().optional().nullable(),
 });
