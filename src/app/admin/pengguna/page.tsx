@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AppShell, Badge, Banner, Button, Card, Field, Modal, Table, fieldInputClass } from '@/components/ui';
+import { AppShell, Badge, Banner, Button, Card, Field, Modal, PasswordInput, Table, fieldInputClass } from '@/components/ui';
 
 type UserRole = 'KARYAWAN' | 'ATASAN' | 'HRD' | 'ADMIN' | 'MANAJEMEN';
 type Gender = 'LAKI_LAKI' | 'PEREMPUAN';
@@ -156,7 +156,7 @@ export default function AdminUsersPage() {
               <input id="emp-email" type="email" required value={form.email} onChange={(e) => setField('email', e.target.value)} className={fieldInputClass} />
             </Field>
             <Field id="emp-pass" label="Kata Sandi Awal" required>
-              <input id="emp-pass" type="password" required minLength={8} value={form.password} onChange={(e) => setField('password', e.target.value)} className={fieldInputClass} />
+              <PasswordInput id="emp-pass" required minLength={8} value={form.password} onChange={(e) => setField('password', e.target.value)} />
             </Field>
           </> : <p className="text-body-sm text-light-on-surface-variant">{editing.employeeId} · {editing.email}</p>}
           <Field id="emp-name" label="Nama Lengkap" required>
