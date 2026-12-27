@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Banner, Button, Card, Field, fieldInputClass } from '@/components/ui';
+import { Banner, Button, Card, Field, PasswordInput, fieldInputClass } from '@/components/ui';
 
 type ResetMode = 'request' | 'confirm';
 
@@ -190,27 +190,23 @@ export default function ResetPasswordPage() {
               />
             </Field>
             <Field id="new-password" label="Kata Sandi Baru" required hint="Minimal 8 karakter">
-              <input
+              <PasswordInput
                 id="new-password"
-                type="password"
                 required
                 minLength={8}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Minimal 8 karakter"
-                className={fieldInputClass}
               />
             </Field>
             <Field id="confirm-password" label="Konfirmasi Kata Sandi Baru" required>
-              <input
+              <PasswordInput
                 id="confirm-password"
-                type="password"
                 required
                 minLength={8}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Ulangi kata sandi baru"
-                className={fieldInputClass}
               />
             </Field>
             <Button type="submit" variant="primary" disabled={loading} className="w-full">
