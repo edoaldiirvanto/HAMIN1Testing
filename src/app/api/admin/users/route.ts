@@ -64,6 +64,8 @@ export async function POST(req: NextRequest) {
         name: parsed.data.name.trim(),
         passwordHash,
         role: parsed.data.role,
+        gender: parsed.data.gender ?? null,
+        maritalStatus: parsed.data.maritalStatus ?? null,
         departmentId: parsed.data.departmentId || null,
         managerId: parsed.data.managerId || null,
       },
