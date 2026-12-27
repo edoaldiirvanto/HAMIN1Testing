@@ -8,6 +8,8 @@ interface ProfileData {
   name: string;
   email: string;
   role: string;
+  gender: 'LAKI_LAKI' | 'PEREMPUAN' | null;
+  maritalStatus: 'BELUM_MENIKAH' | 'MENIKAH' | null;
   department: { name: string; code: string } | null;
   manager: { name: string } | null;
 }
@@ -42,6 +44,14 @@ export default function ProfilPage() {
             <div>
               <dt className="text-label-sm text-light-on-surface-variant">Email</dt>
               <dd className="text-body-md mt-0.5">{profile.email}</dd>
+            </div>
+            <div>
+              <dt className="text-label-sm text-light-on-surface-variant">Jenis Kelamin</dt>
+              <dd className="text-body-md mt-0.5">{profile.gender === 'PEREMPUAN' ? 'Perempuan' : profile.gender === 'LAKI_LAKI' ? 'Laki-laki' : 'Belum diisi'}</dd>
+            </div>
+            <div>
+              <dt className="text-label-sm text-light-on-surface-variant">Status Pernikahan</dt>
+              <dd className="text-body-md mt-0.5">{profile.maritalStatus === 'MENIKAH' ? 'Menikah' : profile.maritalStatus === 'BELUM_MENIKAH' ? 'Belum menikah' : 'Belum diisi'}</dd>
             </div>
             <div>
               <dt className="text-label-sm text-light-on-surface-variant">Unit Kerja</dt>
