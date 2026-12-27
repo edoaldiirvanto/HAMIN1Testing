@@ -53,13 +53,15 @@ async function main() {
 
   const karyawan1 = await prisma.user.upsert({
     where: { email: 'karyawan@hpi.co.id' },
-    update: { name: 'Siti Rahmawati', role: Role.KARYAWAN, departmentId: ops.id, managerId: atasan.id, isActive: true },
+    update: { name: 'Siti Rahmawati', role: Role.KARYAWAN, departmentId: ops.id, managerId: atasan.id, isActive: true, gender: 'PEREMPUAN', maritalStatus: 'MENIKAH' },
     create: {
       employeeId: 'HPI-0001',
       email: 'karyawan@hpi.co.id',
       name: 'Siti Rahmawati',
       passwordHash: defaultPassword,
       role: Role.KARYAWAN,
+      gender: 'PEREMPUAN',
+      maritalStatus: 'MENIKAH',
       departmentId: ops.id,
       managerId: atasan.id,
     },
@@ -67,13 +69,15 @@ async function main() {
 
   const karyawan2 = await prisma.user.upsert({
     where: { email: 'andi.kusuma@hpi.co.id' },
-    update: { name: 'Andi Kusuma', role: Role.KARYAWAN, departmentId: ops.id, managerId: atasan.id, isActive: true },
+    update: { name: 'Andi Kusuma', role: Role.KARYAWAN, departmentId: ops.id, managerId: atasan.id, isActive: true, gender: 'LAKI_LAKI', maritalStatus: 'MENIKAH' },
     create: {
       employeeId: 'HPI-0006',
       email: 'andi.kusuma@hpi.co.id',
       name: 'Andi Kusuma',
       passwordHash: defaultPassword,
       role: Role.KARYAWAN,
+      gender: 'LAKI_LAKI',
+      maritalStatus: 'MENIKAH',
       departmentId: ops.id,
       managerId: atasan.id,
     },
@@ -81,13 +85,15 @@ async function main() {
 
   const karyawan3 = await prisma.user.upsert({
     where: { email: 'rina.melati@hpi.co.id' },
-    update: { name: 'Rina Melati', role: Role.KARYAWAN, departmentId: finDept.id, managerId: atasan.id, isActive: true },
+    update: { name: 'Rina Melati', role: Role.KARYAWAN, departmentId: finDept.id, managerId: atasan.id, isActive: true, gender: 'PEREMPUAN', maritalStatus: 'BELUM_MENIKAH' },
     create: {
       employeeId: 'HPI-0007',
       email: 'rina.melati@hpi.co.id',
       name: 'Rina Melati',
       passwordHash: defaultPassword,
       role: Role.KARYAWAN,
+      gender: 'PEREMPUAN',
+      maritalStatus: 'BELUM_MENIKAH',
       departmentId: finDept.id,
       managerId: atasan.id,
     },
@@ -95,13 +101,15 @@ async function main() {
 
   const karyawan4 = await prisma.user.upsert({
     where: { email: 'dimas.pratama@hpi.co.id' },
-    update: { name: 'Dimas Pratama', role: Role.KARYAWAN, departmentId: mktDept.id, managerId: atasan.id, isActive: true },
+    update: { name: 'Dimas Pratama', role: Role.KARYAWAN, departmentId: mktDept.id, managerId: atasan.id, isActive: true, gender: 'LAKI_LAKI', maritalStatus: 'BELUM_MENIKAH' },
     create: {
       employeeId: 'HPI-0008',
       email: 'dimas.pratama@hpi.co.id',
       name: 'Dimas Pratama',
       passwordHash: defaultPassword,
       role: Role.KARYAWAN,
+      gender: 'LAKI_LAKI',
+      maritalStatus: 'BELUM_MENIKAH',
       departmentId: mktDept.id,
       managerId: atasan.id,
     },
