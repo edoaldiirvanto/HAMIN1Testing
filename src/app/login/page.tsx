@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Banner, Button, Card, Field, fieldInputClass } from '@/components/ui';
+import { Banner, Button, Card, Field, PasswordInput, fieldInputClass } from '@/components/ui';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -81,16 +81,14 @@ export default function LoginPage() {
             </Field>
 
             <Field id="password" label="Kata Sandi" required>
-              <input
+              <PasswordInput
                 id="password"
                 name="password"
-                type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 placeholder="Masukkan kata sandi"
-                className={fieldInputClass}
               />
             </Field>
 
