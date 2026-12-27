@@ -11,6 +11,8 @@ interface LeaveRow {
   endDate: string;
   workingDays: number;
   status: string;
+  category: string;
+  maternityMonths: number | null;
   leaveType: { name: string };
 }
 
@@ -64,7 +66,7 @@ export default function RiwayatCutiPage() {
             header: 'ID Pengajuan',
             render: (l) => <span className="font-mono text-mono-sm text-deep-blue">{l.requestNumber}</span>,
           },
-          { key: 'type', header: 'Jenis', render: (l) => l.leaveType.name },
+          { key: 'type', header: 'Jenis', render: (l) => l.category === 'MELAHIRKAN' ? 'Cuti Melahirkan' : l.category === 'IZIN_SAKIT' ? 'Izin Sakit' : l.leaveType.name },
           {
             key: 'dates',
             header: 'Tanggal',
