@@ -168,13 +168,13 @@ export default function AdminUsersPage() {
               <option value="HRD">HRD</option><option value="ADMIN">Admin</option><option value="MANAJEMEN">Manajemen</option>
             </select>
           </Field>
-          <Field id="emp-gender" label="Jenis Kelamin" required>
-            <select id="emp-gender" required value={form.gender} onChange={(e) => setField('gender', e.target.value as '' | Gender)} className={fieldInputClass}>
+          <Field id="emp-gender" label="Jenis Kelamin" required={form.role === 'KARYAWAN'}>
+            <select id="emp-gender" required={form.role === 'KARYAWAN'} value={form.gender} onChange={(e) => setField('gender', e.target.value as '' | Gender)} className={fieldInputClass}>
               <option value="">Pilih jenis kelamin</option><option value="LAKI_LAKI">Laki-laki</option><option value="PEREMPUAN">Perempuan</option>
             </select>
           </Field>
-          <Field id="emp-marital" label="Status Pernikahan" required>
-            <select id="emp-marital" required value={form.maritalStatus} onChange={(e) => setField('maritalStatus', e.target.value as '' | MaritalStatus)} className={fieldInputClass}>
+          <Field id="emp-marital" label="Status Pernikahan" required={form.role === 'KARYAWAN'}>
+            <select id="emp-marital" required={form.role === 'KARYAWAN'} value={form.maritalStatus} onChange={(e) => setField('maritalStatus', e.target.value as '' | MaritalStatus)} className={fieldInputClass}>
               <option value="">Pilih status pernikahan</option><option value="BELUM_MENIKAH">Belum Menikah</option><option value="MENIKAH">Menikah</option>
             </select>
           </Field>
