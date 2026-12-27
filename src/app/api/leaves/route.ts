@@ -121,7 +121,7 @@ export async function POST(req: NextRequest) {
         where: { id: user.id },
         select: { gender: true, maritalStatus: true },
       });
-      if (user.role !== Role.KARYAWAN || employeeProfile?.gender !== 'PEREMPUAN' || employeeProfile?.maritalStatus !== 'MENIKAH') {
+      if (![Role.KARYAWAN, Role.ATASAN, Role.HRD].includes(user.role) || employeeProfile?.gender !== 'PEREMPUAN' || employeeProfile?.maritalStatus !== 'MENIKAH') {
         return NextResponse.json(
           { error: 'Cuti Melahirkan hanya dapat diajukan oleh karyawan perempuan yang sudah menikah.' },
           { status: 403 },
