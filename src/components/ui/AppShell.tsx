@@ -37,7 +37,7 @@ export function AppShell({
     fetch('/api/profile')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setMaternityEligible(
-        data?.profile?.gender === 'PEREMPUAN' && data?.profile?.maritalStatus === 'MENIKAH'
+        data?.profile?.role === 'KARYAWAN' && data?.profile?.gender === 'PEREMPUAN' && data?.profile?.maritalStatus === 'MENIKAH'
       ))
       .catch(() => setMaternityEligible(false));
   }, [role]);
