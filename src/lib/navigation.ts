@@ -13,6 +13,13 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Admin',
 };
 
+export function getRoleMenus(role: UserRole, maternityEligible = false): NavItem[] {
+  const items = ROLE_MENUS[role] ?? [];
+  return role === 'karyawan' && !maternityEligible
+    ? items.filter((item) => item.href !== '/karyawan/melahirkan')
+    : items;
+}
+
 export const ROLE_MENUS: Record<UserRole, NavItem[]> = {
   karyawan: [
     { label: 'Dashboard', href: '/karyawan' },
