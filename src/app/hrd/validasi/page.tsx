@@ -9,6 +9,8 @@ interface HrdLeaveRow {
   requestNumber: string;
   workingDays: number;
   status: string;
+  category: string;
+  maternityMonths: number | null;
   user: { name: string; employeeId: string };
   leaveType: { name: string };
 }
@@ -54,7 +56,7 @@ export default function HrdValidasiPage() {
             render: (l) => <span className="font-mono text-mono-sm text-deep-blue">{l.requestNumber}</span>,
           },
           { key: 'emp', header: 'Karyawan', render: (l) => l.user.name },
-          { key: 'type', header: 'Jenis', render: (l) => l.leaveType.name },
+          { key: 'type', header: 'Jenis', render: (l) => l.category === 'MELAHIRKAN' ? 'Cuti Melahirkan' : l.category === 'IZIN_SAKIT' ? 'Izin Sakit' : l.leaveType.name },
           {
             key: 'days',
             header: 'Durasi',
