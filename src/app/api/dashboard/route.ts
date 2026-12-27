@@ -3,6 +3,7 @@ import { LeaveStatus, Role } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { computeBalanceFromLedger } from '@/lib/leave-calc';
+import { ensureAnnualLeaveAllocation } from '@/lib/leave-balance';
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -76,8 +77,9 @@ export async function GET() {
   }
 
   // KARYAWAN
+  const annualTypeId = await ensureAnnualLeaveAllocation(user.id, year);
   const [ledgers, pendingOwn, approvedDaysAgg, recentLeaves] = await Promise.all([
-    prisma.leaveBalanceLedger.findMany({ where: { userId: user.id, year } }),
+    prisma.leaveBalanceLedger.findMany({ where: { userId: user.id, leaveTypeId: annualTypeId, year } }),
     prisma.leaveRequest.count({
       where: {
         userId: user.id,
