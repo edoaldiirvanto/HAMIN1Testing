@@ -13,6 +13,16 @@ export default function CutiMelahirkanPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [eligible, setEligible] = useState<boolean | null>(null);
+
+  React.useEffect(() => {
+    fetch('/api/profile')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setEligible(
+        data?.profile?.gender === 'PEREMPUAN' && data?.profile?.maritalStatus === 'MENIKAH'
+      ))
+      .catch(() => setEligible(false));
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,6 +61,9 @@ export default function CutiMelahirkanPage() {
       setLoading(false);
     }
   }
+
+  if (eligible === null) return <div className="p-6">Memeriksa kelayakan...</div>;
+  if (!eligible) return <div className="p-6">Menu Cuti Melahirkan hanya tersedia bagi karyawan perempuan yang sudah menikah.</div>;
 
   return (
     <AppShell
