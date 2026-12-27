@@ -63,7 +63,10 @@ export default function CutiMelahirkanPage() {
   }
 
   if (eligible === null) return <div className="p-6">Memeriksa kelayakan...</div>;
-  if (!eligible) return <div className="p-6">Menu Cuti Melahirkan hanya tersedia bagi karyawan perempuan yang sudah menikah.</div>;
+  if (!eligible) {
+    router.replace('/karyawan');
+    return <div className="p-6">Anda tidak memiliki akses ke halaman ini.</div>;
+  }
 
   return (
     <AppShell
