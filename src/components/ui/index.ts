@@ -8,3 +8,5 @@ export { Field, fieldInputClass, type FieldProps } from './Field';
 export { Modal, type ModalProps } from './Modal';
 export { Stepper, type StepperProps, type StepItem, type StepStatus } from './Stepper';
 export { Table, type TableProps, type TableColumn } from './Table';
+
+export { PasswordInput } from './PasswordInput';
