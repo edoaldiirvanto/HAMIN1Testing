@@ -15,6 +15,16 @@ enum Role {
   MANAJEMEN
 }
 
+enum Gender {
+  LAKI_LAKI
+  PEREMPUAN
+}
+
+enum MaritalStatus {
+  BELUM_MENIKAH
+  MENIKAH
+}
+
 model Department {
   id        String   @id @default(cuid())
   code      String   @unique
@@ -33,6 +43,8 @@ model User {
   name               String
   passwordHash       String
   role               Role                 @default(KARYAWAN)
+  gender             Gender?
+  maritalStatus      MaritalStatus?
   isActive           Boolean              @default(true)
   mustChangePassword Boolean              @default(false)
   departmentId       String?
